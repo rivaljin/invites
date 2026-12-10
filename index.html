@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>AI 비서 초대장</title>
+<meta name="description" content="AI 비서 서비스 초대 링크와 코드를 나눕니다. 링크를 열거나 복사해서 가입하세요.">
+<script>
+/* ───────────────────────────────────────────────────────────────
+   서비스 목록 — 링크를 추가·수정할 때는 여기만 고치면 됩니다.
+   name     서비스 이름
+   maker    만든 곳(없으면 빈 문자열)
+   desc     한 줄 설명 — 공식 페이지에서 확인된 내용만
+   benefit  받는 혜택 — 공식 확인된 것 또는 공식 안내문 그대로
+   steps    가입 순서(배열)
+   link     초대 링크
+   code     초대 코드(없으면 빈 문자열)
+   notes    덧붙임(배열, 없으면 [])
+   ─────────────────────────────────────────────────────────────── */
+const SERVICES = [
+  {
+    id: "muse",
+    name: "Muse",
+    maker: "Meta",
+    desc: "목표나 할 일을 맡기면 이메일 정리, 예약, 쇼핑, 일정 관리 같은 일을 대신 처리하는 개인 AI 에이전트",
+    benefit: "가입 후 48시간 이내에 설정에서 아래 코드를 입력하면 가입한 분과 코드를 나눈 사람 모두 Muse 토큰 10억 개를 받아요",
+    steps: [
+      "링크를 열어 가입해요",
+      "가입 뒤 48시간 안에 앱의 설정에서 초대 코드 입력 칸을 찾아요",
+      "초대장 창의 코드를 복사해 붙여 넣어요"
+    ],
+    link: "https://muse.ai/join",
+    code: "FA3NLJ",
+    notes: ["48시간이 지나면 코드를 넣을 수 없어요", "만 18세 이상만 쓸 수 있어요"]
+  },
+  {
+    id: "pickle",
+    name: "피클",
+    maker: "",
+    desc: "대화하면서 식당 예약, 물건 주문, 대신 전화 같은 일을 맡길 수 있는 나만의 AI 에이전트",
+    benefit: "초대 링크로 초대장을 등록하고 앱에서 같은 번호로 인증하면 가입돼요. 한국에서는 무료로 쓰고, 처음 설정을 마치면 한도 초기화 티켓 1장을 받아요",
+    steps: [
+      "링크를 열어 초대장을 등록해요",
+      "앱을 받은 뒤 같은 휴대폰 번호로 인증해요"
+    ],
+    link: "https://pickle.com/i/BH7CH83WRM52",
+    code: "",
+    notes: ["링크 하나에 초대장 수가 정해져 있어서 다 쓰면 마감돼요", "만 18세 이상만 쓸 수 있어요"]
+  }
+];
+const CHECKED_ON = "2026년 12월 10일";
+</script>
+<style>
+:root {
+  --bg: #f6f3ee;
+  --surface: #fffdf9;
+  --sunk: #efeae2;
+  --line: rgba(43, 36, 28, 0.10);
+  --line-strong: rgba(43, 36, 28, 0.18);
+  --text: #2b241c;
+  --text-2: #5f564b;
+  --text-3: #8a8073;
+  --accent: #1f5c55;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(31, 92, 85, 0.08);
+  --shadow: 0 1px 2px rgba(43, 36, 28, 0.06), 0 4px 12px rgba(43, 36, 28, 0.04);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #171513;
+    --surface: #211e1b;
+    --sunk: #1b1917;
+    --line: rgba(240, 232, 220, 0.09);
+    --line-strong: rgba(240, 232, 220, 0.16);
+    --text: #f0e8dc;
+    --text-2: #bdb3a6;
+    --text-3: #8d8478;
+    --accent: #7fc1b6;
+    --accent-ink: #10201e;
+    --accent-soft: rgba(127, 193, 182, 0.10);
+    --shadow: none;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.wrap { max-width: 640px; margin: 0 auto; padding: 48px 16px 64px; }
+
+header { margin-bottom: 32px; }
+h1 { font-size: 28px; line-height: 1.3; font-weight: 600; margin: 0 0 12px; letter-spacing: -0.01em; }
+.lede { margin: 0; color: var(--text-2); }
+
+.inapp {
+  display: none;
+  margin: 0 0 24px;
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 15px;
+}
+.inapp strong { color: var(--text); font-weight: 600; }
+.is-inapp .inapp { display: block; }
+
+.list { display: grid; gap: 16px; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.card-body { padding: 24px 20px 20px; }
+.card-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.card h2 { font-size: 20px; line-height: 1.3; font-weight: 600; margin: 0; }
+.maker { font-size: 13px; color: var(--text-3); }
+.desc { margin: 0 0 16px; color: var(--text-2); }
+.benefit {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  font-size: 15px;
+}
+.benefit b { display: block; font-size: 13px; font-weight: 500; color: var(--accent); margin-bottom: 4px; }
+
+/* 절취선 — 초대장 표 */
+.stub {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px 20px;
+  border-top: 1.5px dashed var(--line-strong);
+  background: var(--sunk);
+}
+.stub::before, .stub::after {
+  content: "";
+  position: absolute;
+  top: -9px;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.stub::before { left: -9px; }
+.stub::after { right: -9px; }
+.stub-code { flex: 1; min-width: 0; }
+.stub-code small { display: block; font-size: 12px; color: var(--text-3); }
+.code {
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+}
+.stub .btn-primary { margin-left: auto; }
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms var(--ease), border-color 150ms var(--ease), transform 100ms var(--ease);
+}
+.btn:hover { background: var(--sunk); }
+.btn:active { transform: scale(0.98); }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn-primary:hover { background: var(--accent); filter: brightness(1.08); }
+.btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+footer { margin-top: 40px; font-size: 13px; color: var(--text-3); }
+footer p { margin: 0 0 8px; }
+footer .more { margin-top: 16px; }
+footer a { color: var(--text-2); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+footer a:hover { color: var(--text); }
+
+/* 초대장 창 */
+dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+}
+dialog::backdrop { background: rgba(23, 21, 19, 0.45); }
+dialog[open] { animation: rise 180ms var(--ease); }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.dlg { padding: 24px 20px 20px; }
+.dlg h3 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
+.dlg .sub { margin: 0 0 20px; color: var(--text-2); font-size: 15px; }
+.field { margin-bottom: 16px; }
+.field label { display: block; font-size: 13px; color: var(--text-3); margin-bottom: 4px; }
+.field-row { display: flex; gap: 8px; }
+.field input {
+  flex: 1; min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--sunk);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 14px;
+}
+.field input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.field input.code-input { font-size: 18px; letter-spacing: 0.12em; }
+.steps { margin: 0 0 16px; padding-left: 20px; color: var(--text-2); font-size: 15px; }
+.steps li + li { margin-top: 4px; }
+.notes { margin: 0 0 20px; padding: 0; list-style: none; font-size: 13px; color: var(--text-3); }
+.notes li { padding-left: 12px; position: relative; }
+.notes li::before { content: ""; position: absolute; left: 0; top: 0.75em; width: 4px; height: 4px; border-radius: 50%; background: var(--text-3); }
+.tip { margin: 0 0 20px; padding: 12px 16px; border-radius: 10px; background: var(--sunk); font-size: 14px; color: var(--text-2); }
+.dlg-actions { display: flex; gap: 8px; }
+.dlg-actions .btn { flex: 1; }
+
+.toast {
+  position: fixed;
+  left: 50%; bottom: calc(24px + env(safe-area-inset-bottom));
+  transform: translate(-50%, 8px);
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 14px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms var(--ease), transform 150ms var(--ease);
+  z-index: 10;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (min-width: 720px) {
+  .wrap { padding-top: 72px; }
+  h1 { font-size: 34px; }
+  .card-body { padding: 28px 28px 24px; }
+  .stub { padding: 16px 28px 24px; }
+  .dlg { padding: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>AI 비서 초대장</h1>
+    <p class="lede">직접 써 보는 AI 비서 서비스의 초대 링크를 나눠요. 카드에서 초대장을 열고, 링크로 가입한 뒤 코드가 있으면 함께 입력하세요.</p>
+  </header>
+
+  <div class="inapp" role="note">
+    <strong>카카오톡·인스타그램 안에서 열었나요?</strong>
+    앱 안 브라우저에서는 가입이 막히는 경우가 있어요. 초대장에서 <strong>링크 복사</strong>를 누른 뒤 사파리나 크롬 주소창에 붙여 넣어 주세요.
+  </div>
+
+  <main class="list" id="list"></main>
+
+  <footer>
+    <p>혜택과 조건은 각 서비스가 정하며 예고 없이 바뀌거나 끝날 수 있어요. 내용 확인일: <span id="checked"></span></p>
+    <p>링크로 가입하면 링크를 나눈 사람도 혜택을 받을 수 있어요.</p>
+    <p class="more"><a href="https://rivaljin.github.io/bgyo/">제품 비교 추천 모음 보기</a></p>
+  </footer>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlg-title">
+  <div class="dlg">
+    <h3 id="dlg-title"></h3>
+    <p class="sub" id="dlg-sub"></p>
+    <div class="field">
+      <label for="dlg-link">초대 링크</label>
+      <div class="field-row">
+        <input id="dlg-link" readonly>
+      </div>
+    </div>
+    <div class="field" id="dlg-code-field">
+      <label for="dlg-code">초대 코드</label>
+      <div class="field-row">
+        <input id="dlg-code" class="code-input" readonly>
+        <button class="btn" type="button" data-copy="code"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>코드 복사</button>
+      </div>
+    </div>
+    <ol class="steps" id="dlg-steps"></ol>
+    <ul class="notes" id="dlg-notes"></ul>
+    <p class="tip">링크가 열리지 않으면 <b>링크 복사</b>를 누르고 사파리나 크롬 주소창에 붙여 넣어 주세요.</p>
+    <div class="dlg-actions">
+      <a class="btn btn-primary" id="dlg-open" autofocus target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg>링크 열기</a>
+      <button class="btn" type="button" data-copy="link"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>링크 복사</button>
+    </div>
+    <div class="dlg-actions" style="margin-top:8px">
+      <button class="btn" type="button" id="dlg-close">닫기</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  var ua = navigator.userAgent || "";
+  if (/KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp|Line\/|DaumApps|everytimeApp|; wv\)/i.test(ua)) {
+    document.documentElement.classList.add("is-inapp");
+  }
+  document.getElementById("checked").textContent = CHECKED_ON;
+
+  var ICON_COPY = '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
+  var list = document.getElementById("list");
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  SERVICES.forEach(function (s, i) {
+    var card = el("article", "card");
+    var body = el("div", "card-body");
+    var head = el("div", "card-head");
+    head.appendChild(el("h2", null, s.name));
+    if (s.maker) head.appendChild(el("span", "maker", s.maker));
+    body.appendChild(head);
+    body.appendChild(el("p", "desc", s.desc));
+    var b = el("p", "benefit");
+    b.appendChild(el("b", null, "받는 혜택"));
+    b.appendChild(document.createTextNode(s.benefit));
+    body.appendChild(b);
+    card.appendChild(body);
+
+    var stub = el("div", "stub");
+    if (s.code) {
+      var c = el("div", "stub-code");
+      c.appendChild(el("small", null, "초대 코드"));
+      c.appendChild(el("span", "code", s.code));
+      stub.appendChild(c);
+      var cp = el("button", "btn");
+      cp.type = "button";
+      cp.innerHTML = ICON_COPY + "복사";
+      cp.setAttribute("aria-label", s.name + " 초대 코드 복사");
+      cp.addEventListener("click", function () { copy(s.code, "코드를 복사했어요"); });
+      stub.appendChild(cp);
+    }
+    var open = el("button", "btn btn-primary", "초대장 받기");
+    open.type = "button";
+    open.addEventListener("click", function () { show(i); });
+    stub.appendChild(open);
+    card.appendChild(stub);
+    list.appendChild(card);
+  });
+
+  var dlg = document.getElementById("dlg");
+  var current = null;
+
+  function show(i) {
+    var s = SERVICES[i];
+    current = s;
+    document.getElementById("dlg-title").textContent = s.name + " 초대장";
+    document.getElementById("dlg-sub").textContent = s.benefit;
+    document.getElementById("dlg-link").value = s.link;
+    document.getElementById("dlg-open").href = s.link;
+    var cf = document.getElementById("dlg-code-field");
+    cf.hidden = !s.code;
+    document.getElementById("dlg-code").value = s.code || "";
+    var st = document.getElementById("dlg-steps");
+    st.innerHTML = "";
+    s.steps.forEach(function (t) { st.appendChild(el("li", null, t)); });
+    var nt = document.getElementById("dlg-notes");
+    nt.innerHTML = "";
+    (s.notes || []).forEach(function (t) { nt.appendChild(el("li", null, t)); });
+    nt.hidden = !(s.notes && s.notes.length);
+    if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+  }
+  function hide() { if (typeof dlg.close === "function") dlg.close(); else dlg.removeAttribute("open"); }
+
+  document.getElementById("dlg-close").addEventListener("click", hide);
+  dlg.addEventListener("click", function (e) { if (e.target === dlg) hide(); });
+  dlg.querySelectorAll("[data-copy]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      if (!current) return;
+      if (btn.getAttribute("data-copy") === "code") copy(current.code, "코드를 복사했어요");
+      else copy(current.link, "링크를 복사했어요");
+    });
+  });
+  ["dlg-link", "dlg-code"].forEach(function (id) {
+    document.getElementById(id).addEventListener("focus", function (e) { e.target.select(); });
+  });
+
+  var toastEl = document.getElementById("toast"), toastTimer;
+  function toast(msg) {
+    (dlg.open ? dlg : document.body).appendChild(toastEl);
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 1800);
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-1000px";
+    (dlg.open ? dlg : document.body).appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    ta.remove();
+    return ok;
+  }
+  function copy(text, msg) {
+    var done = function () { toast(msg); };
+    var fail = function () { toast(fallbackCopy(text) ? msg : "길게 눌러 직접 복사해 주세요"); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fail);
+    else fail();
+  }
+})();
+</script>
+</body>
+</html>
