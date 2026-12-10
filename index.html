@@ -17,6 +17,10 @@
    link     초대 링크
    code     초대 코드(없으면 빈 문자열)
    notes    덧붙임(배열, 없으면 [])
+   qty        이 링크로 받을 수 있는 초대장 장수(모르면 빼기 → 남은 장수 표시 없음)
+   usedOffset 카운터와 상관없이 이미 나간 걸로 칠 장수(실제 앱 숫자와 어긋날 때 보정)
+   moreLinks  링크가 마감되면 이어서 줄 다음 링크들 [{ link, qty, usedOffset, code }]
+              — 앞 링크부터 순서대로 배정돼요
    ─────────────────────────────────────────────────────────────── */
 const SERVICES = [
   {
@@ -32,23 +36,30 @@ const SERVICES = [
     ],
     link: "https://muse.ai/join",
     code: "FA3NLJ",
-    notes: ["48시간이 지나면 코드를 넣을 수 없어요", "만 18세 이상만 쓸 수 있어요"]
+    notes: ["48시간이 지나면 코드를 넣을 수 없어요", "만 18세 이상만 쓸 수 있어요"],
+    qty: 30,
+    usedOffset: 0
   },
   {
     id: "pickle",
     name: "피클",
     maker: "",
     desc: "대화하면서 식당 예약, 물건 주문, 대신 전화 같은 일을 맡길 수 있는 나만의 AI 에이전트",
-    benefit: "초대 링크로 초대장을 등록하고 앱에서 같은 번호로 인증하면 가입돼요. 한국에서는 무료로 쓰고, 처음 설정을 마치면 한도 초기화 티켓 1장을 받아요",
+    benefit: "이 링크로 가입하면 가입한 분과 링크를 나눈 사람 모두 전체 초기화 티켓 1장씩 받아요. 한국에서는 무료로 써요",
     steps: [
       "링크를 열어 초대장을 등록해요",
       "앱을 받은 뒤 같은 휴대폰 번호로 인증해요"
     ],
     link: "https://pickle.com/i/BH7CH83WRM52",
     code: "",
-    notes: ["링크 하나에 초대장 수가 정해져 있어서 다 쓰면 마감돼요", "만 18세 이상만 쓸 수 있어요"]
+    notes: ["링크 하나에 초대장 수가 정해져 있어서 다 쓰면 마감돼요", "만 18세 이상만 쓸 수 있어요"],
+    qty: 5,
+    usedOffset: 0
   }
 ];
+/* 남은 장수 카운터 — 「초대장 받기」를 누른 수(같은 브라우저는 한 번만)를 공개 무료 카운터에 셉니다.
+   카운터 키 이름은 서비스 id. 카운터가 안 되면 숫자만 숨기고 나머지는 그대로 동작해요. */
+const COUNTER = { base: "https://abacus.jasoncameron.dev", ns: "rivaljin-invites-2026" };
 const CHECKED_ON = "2026년 12월 10일";
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -207,8 +218,20 @@ h1 .line2 { display: block; }
 }
 .stub::before { left: -10px; clip-path: inset(0 0 0 50%); }
 .stub::after { right: -10px; clip-path: inset(0 50% 0 0); }
+.stub-meta {
+  flex: 1 0 100%;
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+  font-size: 12px; color: var(--ink-3); letter-spacing: 0.04em;
+  margin-bottom: -4px;
+}
+.stub-meta:empty { display: none; }
+.left-count { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.left-count b { font-family: var(--serif); font-size: 18px; font-weight: 700; color: var(--ink); letter-spacing: 0; margin: 0 1px 0 4px; }
+.left-count.is-low b, .left-count.is-out b { color: var(--stamp); }
+.left-count.is-checking { opacity: 0.7; }
+.left-count[hidden] { display: none; }
 .stub-code { flex: 1 1 auto; min-width: 0; }
-.stub-code small { display: block; font-size: 12px; color: var(--ink-3); letter-spacing: 0.04em; }
+.stub-code small { display: none; }
 .code {
   font-family: var(--serif);
   font-size: 30px; font-weight: 700;
@@ -236,6 +259,19 @@ h1 .line2 { display: block; }
 .btn:focus-visible { outline: 2px solid var(--stamp); outline-offset: 2px; }
 .btn-primary { background: var(--ink); color: var(--on-ink); }
 .btn-primary:hover { background: var(--ink); opacity: 0.88; }
+.btn[disabled] { cursor: not-allowed; opacity: 0.45; transform: none; }
+.btn[aria-busy="true"] { opacity: 0.7; }
+.closed-stamp {
+  position: absolute; top: 72px; right: 20px;
+  padding: 4px 12px;
+  border: 2px solid var(--stamp); border-radius: 4px;
+  color: var(--stamp);
+  font-family: var(--serif); font-size: 22px; font-weight: 700; letter-spacing: 0.2em;
+  transform: rotate(-8deg);
+  opacity: 0.85;
+  pointer-events: none;
+}
+.card.is-out .card-body > :not(.closed-stamp):not(.card-top) { opacity: 0.55; }
 .btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .btn .arrow { font-family: var(--serif); font-size: 17px; line-height: 1; }
 
@@ -415,6 +451,8 @@ dialog[open] { animation: rise 200ms var(--ease); }
 
   var ICON_COPY = '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
   var list = document.getElementById("list");
+  var ui = [];
+  var OPEN_LABEL = '초대장 받기 <span class="arrow" aria-hidden="true">→</span>';
   function no(i) { return "No. " + ("0" + (i + 1)).slice(-2); }
 
   function el(tag, cls, text) {
@@ -440,9 +478,19 @@ dialog[open] { animation: rise 200ms var(--ease); }
     card.appendChild(body);
 
     var stub = el("div", "stub");
+    var meta = el("div", "stub-meta");
+    if (s.code) meta.appendChild(el("span", null, "초대 코드"));
+    var left = el("span", "left-count");
+    left.hidden = true;
+    if (hasQty(s)) {
+      left.hidden = false;
+      left.classList.add("is-checking");
+      left.textContent = "남은 초대장 확인 중";
+    }
+    meta.appendChild(left);
+    if (s.code || hasQty(s)) stub.appendChild(meta);
     if (s.code) {
       var c = el("div", "stub-code");
-      c.appendChild(el("small", null, "초대 코드"));
       c.appendChild(el("span", "code", s.code));
       stub.appendChild(c);
     }
@@ -457,29 +505,118 @@ dialog[open] { animation: rise 200ms var(--ease); }
     }
     var open = el("button", "btn btn-primary");
     open.type = "button";
-    open.innerHTML = '초대장 받기 <span class="arrow" aria-hidden="true">→</span>';
-    open.addEventListener("click", function () { show(i); });
+    open.innerHTML = OPEN_LABEL;
+    open.addEventListener("click", function () { claim(i); });
     actions.appendChild(open);
     stub.appendChild(actions);
     card.appendChild(stub);
     list.appendChild(card);
+    ui[i] = { card: card, body: body, left: left, open: open, count: null };
   });
+
+  /* ── 남은 초대장 ───────────────────────────────────────────── */
+  function hasQty(s) { return typeof s.qty === "number" && s.qty > 0; }
+  function pool(s) {
+    var first = { link: s.link, code: s.code || "", qty: s.qty || 0, usedOffset: s.usedOffset || 0 };
+    return [first].concat((s.moreLinks || []).map(function (m) {
+      return { link: m.link, code: m.code != null ? m.code : (s.code || ""), qty: m.qty || 0, usedOffset: m.usedOffset || 0 };
+    }));
+  }
+  function totals(s) {
+    var q = 0, off = 0;
+    pool(s).forEach(function (p) { q += p.qty; off += p.usedOffset; });
+    return { qty: q, offset: off };
+  }
+  function remaining(s, count) { var t = totals(s); return Math.max(0, t.qty - t.offset - count); }
+  // 몇 번째로 받은 사람인지(1부터) → 앞 링크부터 차례로 배정
+  function pick(s, slot) {
+    var ps = pool(s), acc = 0;
+    for (var k = 0; k < ps.length; k++) {
+      acc += ps[k].qty;
+      if (slot <= acc) return ps[k];
+    }
+    return ps[ps.length - 1];
+  }
+  function params() { try { return new URLSearchParams(location.search); } catch (e) { return null; } }
+  var NS = (params() && params().get("ns")) || COUNTER.ns; // ?ns=시험용 → 실제 카운터를 건드리지 않고 시험
+  function storeKey(s) { return "invites:" + NS + ":" + s.id; }
+  function stored(s) { try { return JSON.parse(localStorage.getItem(storeKey(s)) || "null"); } catch (e) { return null; } }
+  function remember(s, v) { try { localStorage.setItem(storeKey(s), JSON.stringify(v)); } catch (e) {} }
+  function counter(action, s) {
+    var ctl = typeof AbortController === "function" ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 10000);
+    var url = COUNTER.base + "/" + action + "/" + encodeURIComponent(NS) + "/" + encodeURIComponent(s.id);
+    return fetch(url, { cache: "no-store", signal: ctl ? ctl.signal : undefined })
+      .then(function (r) {
+        clearTimeout(timer);
+        if (r.status === 404 && action === "get") return { value: 0 };
+        if (!r.ok) throw new Error("counter " + r.status);
+        return r.json();
+      })
+      .then(function (d) {
+        if (typeof d.value !== "number") throw new Error("counter value");
+        return d.value;
+      }, function (e) { clearTimeout(timer); throw e; });
+  }
+  function render(i) {
+    var s = SERVICES[i], u = ui[i];
+    if (!hasQty(s)) return;
+    if (u.count == null) { u.left.hidden = true; return; } // 카운터 실패 → 숫자만 숨김
+    var n = remaining(s, u.count);
+    u.left.hidden = false;
+    u.left.classList.remove("is-checking", "is-low", "is-out");
+    var mine = stored(s);
+    if (n <= 0 && !mine) {
+      u.left.classList.add("is-out");
+      u.left.innerHTML = "남은 초대장<b>0</b>장 · 마감";
+      u.card.classList.add("is-out");
+      u.open.disabled = true;
+      u.open.textContent = "마감";
+      if (!u.body.querySelector(".closed-stamp")) u.body.appendChild(el("span", "closed-stamp", "마감"));
+    } else {
+      if (n <= 3) u.left.classList.add("is-low");
+      u.left.innerHTML = "남은 초대장<b>" + n + "</b>장";
+    }
+  }
+  function refresh(i) {
+    var s = SERVICES[i];
+    if (!hasQty(s)) return;
+    counter("get", s).then(function (v) { ui[i].count = v; render(i); }, function () { ui[i].count = null; render(i); });
+  }
+
+  function claim(i) {
+    var s = SERVICES[i], u = ui[i];
+    if (!hasQty(s)) { show(i, s.link, s.code); return; }
+    var mine = stored(s);
+    if (mine && mine.link) { show(i, mine.link, mine.code); return; } // 같은 브라우저는 한 번만 셈
+    // 카운터 서버가 느려서 창은 바로 열고, 세는 건 뒤에서 함
+    var t = totals(s), guess = pick(s, Math.min(t.qty, t.offset + (u.count || 0) + 1));
+    show(i, guess.link, guess.code);
+    counter("hit", s).then(function (v) {
+      u.count = v;
+      var slot = t.offset + v;
+      var p = pick(s, Math.min(slot, t.qty));
+      remember(s, { link: p.link, code: p.code, slot: slot, at: Date.now() });
+      render(i);
+      if (p.link !== guess.link && dlg.open && current && current.service === i) show(i, p.link, p.code);
+    }, function () { u.count = null; render(i); }); // 실패 → 숫자만 숨김
+  }
 
   var dlg = document.getElementById("dlg");
   var current = null;
 
-  function show(i) {
+  function show(i, link, code) {
     var s = SERVICES[i];
-    current = s;
+    current = { service: i, link: link, code: code };
     document.getElementById("dlg-no").textContent = no(i);
     document.getElementById("dlg-maker").textContent = s.maker ? "by " + s.maker : "";
     document.getElementById("dlg-title").textContent = s.name + " 초대장";
     document.getElementById("dlg-sub").textContent = s.benefit;
-    document.getElementById("dlg-link").value = s.link;
-    document.getElementById("dlg-open").href = s.link;
+    document.getElementById("dlg-link").value = link;
+    document.getElementById("dlg-open").href = link;
     var cf = document.getElementById("dlg-code-field");
-    cf.hidden = !s.code;
-    document.getElementById("dlg-code").value = s.code || "";
+    cf.hidden = !code;
+    document.getElementById("dlg-code").value = code || "";
     var st = document.getElementById("dlg-steps");
     st.innerHTML = "";
     s.steps.forEach(function (t) { st.appendChild(el("li", null, t)); });
@@ -489,6 +626,7 @@ dialog[open] { animation: rise 200ms var(--ease); }
     nt.hidden = !(s.notes && s.notes.length);
     if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
   }
+  SERVICES.forEach(function (s, i) { refresh(i); });
   function hide() { if (typeof dlg.close === "function") dlg.close(); else dlg.removeAttribute("open"); }
 
   document.getElementById("dlg-close").addEventListener("click", hide);
